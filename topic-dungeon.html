@@ -1,3 +1,7 @@
+Topic dungeon
+ · HTML
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -141,7 +145,7 @@ var TOPICS=['The Roman Republic','Photosynthesis','Supply and demand','Python lo
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function clear(){app.textContent=''}
 function btn(t,c,f){var b=el('button','btn '+(c||''),t);b.type='button';b.onclick=f;return b}
-
+ 
 /* ===== AI connection: calls the Claude API directly from the browser using a key the user pastes in ===== */
 var NOCL=false;
 var MODELS={full:'claude-sonnet-5-5',quick:'claude-haiku-5-5'};
@@ -166,8 +170,7 @@ function aiJson(p,o){
 }
 function refreshAI(){sample=getKey()?{json:aiJson}:null;NOCL=!sample}
 refreshAI();
-home();
-
+ 
 function home(msg,topicVal){
   clear();document.documentElement.dataset.biome='';
   var c=el('div','card');
@@ -266,7 +269,7 @@ function home(msg,topicVal){
   if(!sample)c.appendChild(el('p','muted','Add your API key above to have Claude write dungeons and questions, or open “Play without an AI connection” below.'));
   app.appendChild(c);
 }
-
+ 
 function clean(s){return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')}
 function readFile(f){
   var n=f.name.toLowerCase();
@@ -280,7 +283,7 @@ function readFile(f){
     return Promise.all(ps).then(function(a){var t=a.join('\n\n');if(t.trim().length<80)throw 0;return t})});
   return f.text().then(function(t){if(t.trim().length<20)throw 0;return t});
 }
-
+ 
 var DLF={save:function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data],{type:'text/plain'}));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}};
 function cu(n){return Promise.resolve(n==='downloads'?DLF:null)}
 var AC=null,SND=false,CR=null;
@@ -318,7 +321,7 @@ function type(e,t){
   if(CFG.fast||matchMedia('(prefers-reduced-motion:reduce)').matches){e.textContent=t;return}
   var w=t.split(' '),i=0;G.tw=setInterval(function(){e.textContent=w.slice(0,++i).join(' ');if(i>=w.length)clearInterval(G.tw)},45);
 }
-
+ 
 function mkPrompt(topic,level,mat,wk){
   var prompt='You design a D&D-style dungeon that works as a '+CFG.n+'-question unit quiz. Topic: '+topic+'. Level: '+level+'. '+
   (mat?'Base every question ONLY on the study material below, spread across it. For term/definition lists (such as Quizlet exports) turn terms into questions. STUDY MATERIAL:\n'+mat+'\nEND OF MATERIAL. ':'')+
@@ -435,7 +438,7 @@ function build(topic,level,tr){
       'The dungeon collapsed while building'+(e&&e.message?' ('+e.message+')':'')+'. Try again.',topic);
   });
 }
-
+ 
 function sampleMat(t){if(t.length<=24000)return t;var n=6,sz=4000,st=(t.length-sz)/(n-1),o=[];for(var i=0;i<n;i++)o.push(t.substr(Math.floor(i*st),sz));return o.join('\n[…]\n')}
 function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++)m[i]=[i];for(j=1;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 function saveG(){try{var o={};['topic','level','d','i','hp','max','study','xp','res','miss','loot','inv','sh','hero','tmax','n0','queue','rem','streak','tags','log','hn','removed','lid'].forEach(function(k){o[k]=G[k]});localStorage.setItem('td-save',JSON.stringify(o))}catch(e){}}
@@ -458,7 +461,7 @@ function begin(topic,level,d,lid){
   G={topic:topic,level:level,d:d,i:0,lid:lid,srcD:JSON.parse(JSON.stringify(d)),hp:mx,max:mx,study:!!CFG.study,removed:d.removed||0,xp:0,res:[],miss:[],loot:[],inv:{potion:H.pt,scroll:H.sc,shield:0},sh:H.sh,ans:false,used:false,hero:CFG.hero,tmax:CFG.time&&!CFG.study?CFG.time+H.tm:0,n0:d.rooms.length,queue:[],rem:false,streak:0,tags:{},log:[],conf:null};
   room();
 }
-
+ 
 function preview(topic,level,d){
   clear();
   var c=el('div','card'),cbs=[];
@@ -477,7 +480,7 @@ function preview(topic,level,d){
   }));
   app.appendChild(c);
 }
-
+ 
 function hud(){
   var h=el('div','hud');
   h.appendChild(el('span',0,'❤️'.repeat(Math.max(G.hp,0))+'🖤'.repeat(Math.max(3-G.hp,0))));
@@ -486,7 +489,7 @@ function hud(){
   app.appendChild(h);
   G.mapEl=minimap();app.appendChild(G.mapEl);
 }
-
+ 
 var ITEMS={potion:{e:'🧪',n:'Healing Potion'},scroll:{e:'📜',n:'Scroll of Insight'},shield:{e:'🛡️',n:'Shield'}};
 function hearts(){var h='',i;for(i=0;i<G.max;i++)h+=SV.flask(i<G.hp);return h+(G.sh?' '+IC.shield:'')}
 function updHud(){var s=app.querySelector('.hud span');if(s)s.innerHTML=hearts()}
@@ -533,7 +536,7 @@ function minimap(){
   }
   wrap.appendChild(s);return wrap;
 }
-
+ 
 function room(){
   clear();
   var r=G.d.rooms[G.i],boss=G.i===G.d.rooms.length-1;G.ans=false;G.used=false;G.conf=null;document.documentElement.dataset.biome=r.biome||'crypt';saveG();clearInterval(G.tw);
@@ -577,7 +580,7 @@ function room(){
   app.appendChild(c);drawInv();updHud();startTimer(fb,opts,boss);
   if(f)f.focus();
 }
-
+ 
 function shuf(r){
   var q=JSON.parse(JSON.stringify(r));q.rm=true;
   if(q.type==='mc'){
@@ -586,7 +589,7 @@ function shuf(r){
   }
   return q;
 }
-
+ 
 function answer(a){
   if(G.ans)return;clearInterval(G.timer);G.ans=true;
   var r=G.d.rooms[G.i],ok=a.ok,boss=G.i===G.d.rooms.length-1,roll=1+Math.floor(Math.random()*20),shd=false,fb=G.fbEl,H=HEROES[G.hero],LS=G.study?'':' −1 ❤️';
@@ -632,7 +635,7 @@ function answer(a){
     else{G.i++;room()}
   }));
 }
-
+ 
 function end(dead){
   clear();clearInterval(G.timer);try{localStorage.removeItem('td-save')}catch(e){}
   var n=G.n0,got=G.res.slice(0,n).filter(function(x){return x==='r'}).length,pct=Math.round(got/n*100),won=!dead&&pct>=70;libUpd(G.lid,pct);
@@ -678,6 +681,7 @@ function end(dead){
   if(G.miss.length)row.appendChild(btn('Save study guide','alt',function(){cu('downloads').then(function(d){if(!d)return;return d.save({filename:'study-guide.txt',data:G.topic+' — study guide\n\n'+G.miss.map(function(m,i){return(i+1)+'. '+m.q+'\n   Answer: '+m.a+'\n   '+m.e}).join('\n\n')})}).catch(function(){})}));
   c.appendChild(row);app.appendChild(c);
 }
+home();
 })();
 </script>
 </body>
