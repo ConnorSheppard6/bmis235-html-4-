@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Topic Dungeon</title>
+<meta name="description" content="A dungeon crawler that turns any topic or your own study material into a unit quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{--bg:#f4efe6;--card:#fff;--ink:#232b32;--teal:#1a434e;--accent:#d95d39;--good:#2f7d4f;--bad:#b3261e;--soft:#e8e0d0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10262d;--card:#1a434e;--ink:#f4efe6;--teal:#0b1a1f;--accent:#f07a56;--good:#6fcf97;--bad:#ff8a80;--soft:#245765}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10262d;--card:#1a434e;--ink:#f4efe6;--teal:#0b1a1f;--accent:#f07a56;--good:#6fcf97;--bad:#ff8a80;--soft:#245765}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',system-ui,sans-serif;font-size:18px;line-height:1.45}
+header{background:var(--teal);border-bottom:5px solid var(--accent);padding:14px;text-align:center;color:#f4efe6;font-size:26px;font-weight:600;letter-spacing:1px}
+main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--card);border-radius:18px;padding:20px;border:2px solid var(--soft);margin-bottom:16px}
+h1,h2{color:var(--accent);margin:0 0 8px}
+h2{font-size:24px}
+textarea{margin-top:8px;resize:vertical}
+input,textarea{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--soft);background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus{outline:3px solid var(--accent);border-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:600;font-size:18px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:var(--soft);color:var(--ink);border:0;border-radius:20px;padding:6px 14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}
+.map{display:flex;gap:6px;margin-bottom:14px}
+.map i{flex:1;height:10px;border-radius:5px;background:var(--soft)}
+.map i.done{background:var(--good)}.map i.lost{background:var(--bad)}.map i.cur{background:var(--accent)}
+.monster{font-size:56px;text-align:center;margin:4px 0}
+.room{font-style:italic;opacity:.9;margin:0 0 12px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--soft);border-radius:12px;padding:12px 14px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 22%,var(--bg))}
+.fb{margin-top:14px;padding:12px;border-radius:12px;background:var(--bg)}
+.dice{display:inline-block;font-size:34px}
+.roll{animation:spin .7s ease-out}
+@keyframes spin{from{transform:rotate(-360deg) scale(.4)}to{transform:none}}
+.big{font-size:44px;text-align:center}
+.muted{opacity:.75;font-size:15px}
+.err{color:var(--bad)}
+.review{border-left:4px solid var(--bad);padding-left:12px;margin:12px 0}
+.mmcard{background:var(--card);border:2px solid var(--soft);border-radius:18px;padding:8px 10px;margin-bottom:16px}
+.mm{width:100%;max-width:340px;display:block;margin:0 auto}
+.mr{fill:var(--soft)}.mr.cur{fill:var(--accent)}.mr.done{fill:var(--good)}.mr.lost{fill:var(--bad)}
+.mc{stroke:var(--soft);stroke-width:6}.mc.open{stroke:var(--accent)}
+.mt{font-size:20px;fill:var(--ink)}.mt.w{fill:var(--bg)}.ml{font-size:14px}
+.inv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.item{background:var(--bg);color:var(--ink);border:2px solid var(--soft);border-radius:12px;padding:6px 12px}
+.item:disabled{opacity:.4;cursor:default}.item:not(:disabled):hover{border-color:var(--accent)}
+.opt.gone{opacity:.35;text-decoration:line-through}
+.heroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--bg);color:var(--ink);border:2px solid var(--soft);border-radius:14px;padding:10px}
+.hero[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--bg))}
+.he{font-size:34px}
+.timer{margin-bottom:10px}.tlab{font-weight:600;font-size:15px;margin-bottom:4px}
+.track{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.fill{height:100%;width:100%;background:var(--good)}.fill.low{background:var(--bad)}
+.item[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--bg))}
+.tg{margin:8px 0}.tg .track{margin-top:3px}.sub{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.roll{animation:none}}
+/* ===== Fantasy theme ===== */
+:root{--pg:#15111b;--pgink:#eadcbc;--par:#e8d6ac;--parink:#2b1d12;--edge:#8a6a3a;--ember:#e0733a;--glow:rgba(224,115,58,.38)}
+@media (prefers-color-scheme:light){:root{--pg:#cdb98f;--pgink:#2b1d12;--par:#f2e5c3;--glow:rgba(224,115,58,.25)}}
+html[data-biome="crypt"]{--glow:rgba(120,150,255,.32)}html[data-biome="cavern"]{--glow:rgba(60,200,200,.3)}
+html[data-biome="library"]{--glow:rgba(230,190,90,.38)}html[data-biome="forge"]{--glow:rgba(255,90,40,.48)}
+html[data-biome="throne"]{--glow:rgba(170,90,220,.4)}html[data-biome="forest"]{--glow:rgba(90,200,110,.32)}
+body{font-family:'EB Garamond',Georgia,serif;font-size:20px;color:var(--pgink);min-height:100vh;
+  background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55)),var(--pg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 0,var(--glow),transparent 60%);animation:flick 4s ease-in-out infinite alternate}
+main,header{position:relative;z-index:1}
+@keyframes flick{0%{opacity:.65}40%{opacity:1}70%{opacity:.8}100%{opacity:.95}}
+header{font-family:'Cinzel',serif;background:#0b0910;color:var(--ember);border-bottom:3px double var(--ember);letter-spacing:3px}
+.snd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 12px 'Cinzel',serif;background:none;color:var(--pgink);border:1px solid var(--edge);border-radius:6px;padding:4px 8px;letter-spacing:0}
+h1,h2,.rank,.tlab{font-family:'Cinzel',serif}
+.card{position:relative;color:var(--parink);border:2px solid var(--edge);border-radius:6px 16px 6px 16px;
+  background:radial-gradient(circle at 15% 10%,rgba(255,255,255,.3),transparent 40%),radial-gradient(circle at 85% 95%,rgba(120,70,20,.28),transparent 45%),var(--par);
+  box-shadow:inset 0 0 0 4px var(--par),inset 0 0 0 6px var(--edge),inset 0 0 40px rgba(90,50,10,.35),0 8px 24px rgba(0,0,0,.5)}
+.card h1,.card h2{color:#8c2f1a}
+.btn{font-family:'Cinzel',serif;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:#f3dfb0;background:linear-gradient(#7a4a26,#4a2a14);border:2px solid #2a1608;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 #1d0f05}
+.btn.alt{background:linear-gradient(#6b6b72,#44444b)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1d0f05}
+.opt,.item,.hero{color:var(--parink);background:rgba(60,35,10,.1);border:2px solid var(--edge);border-radius:4px;box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.opt:hover:not(:disabled){border-color:var(--ember);background:rgba(224,115,58,.15)}
+.opt.right{background:rgba(47,125,79,.35);border-color:#2f7d4f}.opt.wrong{background:rgba(163,38,30,.3);border-color:#a3261e}
+.item[aria-pressed="true"],.hero[aria-pressed="true"]{border-color:var(--ember);background:rgba(224,115,58,.22)}
+.item .ic{vertical-align:middle}
+input,textarea,select{background:rgba(255,255,255,.45)!important;color:var(--parink)!important;border-color:var(--edge)!important}
+.fb{background:rgba(60,35,10,.12)}
+.muted{opacity:.8}
+.hud{color:var(--pgink)}.hud svg{vertical-align:middle;margin-right:2px}
+.track{background:rgba(60,35,10,.2)}
+.mmcard{background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.25),transparent 50%),#d8c28f;border:2px solid var(--edge);box-shadow:inset 0 0 30px rgba(90,50,10,.4)}
+.mr{fill:#bba679;stroke:#3b2a1e;stroke-width:1.5}.mr.cur{fill:#e0733a}.mr.done{fill:#8c2f2f}.mr.lost{fill:#4a4a4a}
+.mc{stroke:#3b2a1e;stroke-width:3;stroke-dasharray:3 6;opacity:.55}.mc.open{stroke-dasharray:none;opacity:1}
+.mt{fill:#3b2a1e}.mt.w{fill:#f3dfb0}
+.he{width:64px;height:64px;border-radius:50%;border:3px double var(--edge);display:grid;place-items:center;font-size:32px;background:rgba(0,0,0,.08)}
+.st{font:600 13px 'Cinzel',serif;letter-spacing:.5px}
+.monster{display:flex;justify-content:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.monster.slain{animation:slain .9s ease-in forwards}
+@keyframes slain{0%{transform:translateX(0)}15%{transform:translateX(-9px);filter:brightness(3)}30%{transform:translateX(9px)}45%{transform:translateX(-6px)}100%{opacity:0;transform:scale(.5) rotate(18deg) translateY(20px)}}
+main.jolt{animation:jolt .4s}
+@keyframes jolt{0%,100%{transform:none}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-5px,2px)}80%{transform:translate(4px,0)}}
+.float{position:absolute;left:50%;top:70px;font:700 28px 'Cinzel',serif;pointer-events:none;animation:rise 1.3s ease-out forwards;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.float.up{color:#2f7d4f}.float.dn{color:#a3261e}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-50px)}}
+main.gate{animation:gate .45s ease-in forwards}
+@keyframes gate{to{transform:scale(1.1);opacity:0}}
+.scroll{animation:unroll .9s ease-out;transform-origin:top;overflow:hidden}
+@keyframes unroll{from{max-height:0;opacity:0}to{max-height:4000px;opacity:1}}
+.rank{text-align:center;font-size:26px;color:#8c2f1a;letter-spacing:2px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.badge{font:600 13px 'Cinzel',serif;background:#8c6b1f;color:#f6e7b4;border-radius:20px;padding:4px 12px}
+@media (prefers-reduced-motion:reduce){body::before,.monster.slain,main.jolt,.float,main.gate,.scroll{animation:none!important}.monster.slain{opacity:.3}}
+</style>
+</head>
+<body>
+<header><a href="../index.html" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font:600 12px Cinzel,serif;color:#eadcbc;letter-spacing:0;text-decoration:none">← Site</a>🗡️ TOPIC DUNGEON<button id="snd" class="snd" type="button" aria-pressed="false">Sound: off</button></header>
+<main id="app"></main>
+<script>
+(function(){
+var CFG={hero:'wizard',time:0,n:6,rv:false},HEROES={
+  wizard:{e:'🧙',n:'Wizard',p:'Starts with 2 scrolls',sc:2,pt:0,sh:false,tm:0,lb:0},
+  knight:{e:'⚔️',n:'Knight',p:'Starts with a shield raised',sc:1,pt:0,sh:true,tm:0,lb:0},
+  ranger:{e:'🏹',n:'Ranger',p:'Starts with a potion, +5s on the timer',sc:1,pt:1,sh:false,tm:5,lb:0},
+  rogue:{e:'🥷',n:'Rogue',p:'Streak loot after 2 in a row, not 3',sc:1,pt:0,sh:false,tm:0,lb:3}
+},app=document.getElementById('app'),sample=null,G=null,SRC={file:'',paste:'',name:'',note:''};
+var EMO=['🐀','🦇','🕷️','💀','👻','🧌','🐉'];
+var TOPICS=['The Roman Republic','Photosynthesis','Supply and demand','Python loops','The Cold War','Cell biology'];
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function clear(){app.textContent=''}
+function btn(t,c,f){var b=el('button','btn '+(c||''),t);b.type='button';b.onclick=f;return b}
+
+var HASUSE=window.claude&&typeof window.claude.use==='function',DIRECT=window.claude&&typeof window.claude.complete==='function',NOCL=false;
+function setS(x){sample=x;NOCL=!x;if(!G)home()}
+cu('sample').then(function(x){
+  if(x)return setS(x);
+  if(HASUSE)return setS(null);
+  if(DIRECT)return setS(PREV);
+  return fetch('/api/claude').then(function(r){setS(r.status===405?PREV:null)}).catch(function(){setS(null)});
+}).catch(function(){setS(null)});
+home();
+
+function home(msg,topicVal){
+  clear();document.documentElement.dataset.biome='';
+  var c=el('div','card');
+  if(!HASUSE&&!DIRECT&&/github\.io$/.test(location.hostname)){var bn=el('p','muted','This copy has no AI connection, so use “Play without an AI connection” below. To have Claude write dungeons, ');var lk=el('a',0,'play the live version');lk.href='https://claude.ai/artifact/FAR6vyeNSh4vNFw4HhoYhw';lk.target='_blank';lk.rel='noopener';bn.appendChild(lk);bn.appendChild(document.createTextNode('.'));c.appendChild(bn)}
+  c.appendChild(el('h1',0,'Choose your quest'));
+  c.appendChild(el('p',0,'Type any topic you want to study. A dungeon is built around it: each room has a monster, and you defeat it by answering its question. Survive the boss and you pass the unit. Loot chests along the way for potions, scrolls and shields.'));
+  var inp=el('input');inp.placeholder='e.g. The French Revolution';inp.value=topicVal||'';inp.maxLength=120;inp.setAttribute('aria-label','Topic');
+  c.appendChild(inp);
+  c.appendChild(el('h2',0,'Choose your hero'));
+  var hg=el('div','heroes');
+  Object.keys(HEROES).forEach(function(k){var h=HEROES[k],b=el('button','hero');b.type='button';b.setAttribute('aria-pressed',k===CFG.hero);
+    b.appendChild(el('span','he',h.e));b.appendChild(el('strong',0,h.n));b.appendChild(el('span','muted',h.p));b.appendChild(el('span','st','📜'+h.sc+' 🧪'+h.pt+' 🛡️'+(h.sh?1:0)+(h.tm?' ⏱️+'+h.tm:'')));
+    b.onclick=function(){CFG.hero=k;Array.prototype.forEach.call(hg.children,function(x){x.setAttribute('aria-pressed',x===b)})};hg.appendChild(b)});
+  c.appendChild(hg);
+  c.appendChild(el('p','muted','Or build the quiz from your own material: upload a PowerPoint (.pptx), a PDF, or a Quizlet export (.txt), or paste text below. Quizlet links can’t be read directly. In Quizlet choose Export, then copy the text or save it as a file.'));
+  var fi=document.createElement('input');fi.type='file';fi.accept='.pptx,.pdf,.txt,.csv,.tsv,.md';fi.setAttribute('aria-label','Upload study material');
+  var st=el('p','muted',SRC.note);
+  var ta=document.createElement('textarea');ta.rows=5;ta.placeholder='Paste a Quizlet export or your notes here';ta.value=SRC.paste;ta.setAttribute('aria-label','Pasted study material');
+  ta.oninput=function(){SRC.paste=ta.value};
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;st.textContent='Reading '+f.name+'…';
+    readFile(f).then(function(t){SRC.file=t;SRC.name=f.name.replace(/\.[^.]+$/,'');SRC.note='Loaded '+f.name+' ('+t.length+' characters).';st.textContent=SRC.note;if(!inp.value.trim())inp.value=SRC.name})
+    .catch(function(){SRC.file='';SRC.note='';st.textContent='Couldn’t read that file. Scanned PDFs have no text to read. Try pasting the text instead.'})};
+  c.appendChild(fi);c.appendChild(st);c.appendChild(ta);
+  var row=el('div','row');
+  var lv=document.createElement('select');lv.setAttribute('aria-label','Level');
+  ['High school','College intro','College advanced','Middle school'].forEach(function(l){var o=el('option',0,l);o.value=l;lv.appendChild(o)});
+  lv.style.cssText='font:inherit;padding:12px;border-radius:12px;border:2px solid var(--soft);background:var(--bg);color:var(--ink)';
+  var go=btn('Enter the dungeon ⚔️','',function(){var t=inp.value.trim()||SRC.name;if(t||SRC.paste.trim()){app.classList.add('gate');setTimeout(function(){app.classList.remove('gate');build(t||'Pasted notes',lv.value)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:450)}});
+  var tsel=document.createElement('select');tsel.setAttribute('aria-label','Question timer');tsel.style.cssText=lv.style.cssText;
+  [[0,'No timer (best for learning)'],[20,'20s per question'],[30,'30s per question'],[45,'45s per question'],[60,'60s per question'],[90,'90s per question']].forEach(function(o){var op=el('option',0,'⏱️ '+o[1]);op.value=o[0];if(o[0]===CFG.time)op.selected=true;tsel.appendChild(op)});
+  tsel.onchange=function(){CFG.time=+tsel.value};
+  var nsel=document.createElement('select');nsel.setAttribute('aria-label','Rooms');nsel.style.cssText=lv.style.cssText;
+  [6,10,15].forEach(function(n){var op=el('option',0,n+' rooms');op.value=n;if(n===CFG.n)op.selected=true;nsel.appendChild(op)});nsel.onchange=function(){CFG.n=+nsel.value};
+  var rl=el('label','muted'),rc=document.createElement('input');rc.type='checkbox';rc.checked=CFG.rv;rc.style.cssText='width:auto;margin-right:6px';rc.onchange=function(){CFG.rv=rc.checked};
+  rl.appendChild(rc);rl.appendChild(document.createTextNode('Review questions before playing (for teachers)'));rl.style.flexBasis='100%';
+  row.appendChild(lv);row.appendChild(nsel);row.appendChild(tsel);row.appendChild(go);row.appendChild(rl);
+  [['study','Study mode: no health loss, free hints, no timer'],['fast','Show room text instantly']].forEach(function(o){var l=el('label','muted'),x=document.createElement('input');x.type='checkbox';x.checked=!!CFG[o[0]];x.style.cssText='width:auto;margin-right:6px';x.onchange=function(){CFG[o[0]]=x.checked};l.appendChild(x);l.appendChild(document.createTextNode(o[1]));l.style.flexBasis='100%';row.appendChild(l)});c.appendChild(row);
+  inp.onkeydown=function(e){if(e.key==='Enter')go.click()};
+  var dt=document.createElement('details'),im=el('p','err');
+  dt.open=NOCL;dt.style.marginTop='14px';
+  dt.appendChild(el('summary',0,'Play without an AI connection'));
+  dt.appendChild(el('p','muted','No Claude connection or API key needed. Three ways to play:'));
+  var r1=el('div','row');
+  r1.appendChild(btn('1. Play the Water Cycle sample','',function(){begin('The Water Cycle',lv.value,JSON.parse(JSON.stringify(SAMPLE)))}));
+  r1.appendChild(btn('2. Build from a term list','',function(){
+    var d=fromTerms(SRC.file+'\n'+SRC.paste,CFG.n);
+    if(!d){home('I couldn’t find term and definition pairs. Put each pair on its own line with a tab between them (Quizlet’s default export), using the upload or paste box above.',inp.value);return}
+    begin(inp.value.trim()||SRC.name||'Term list',lv.value,{name:'Term Dungeon',intro:'Runes of forgotten words glow on the walls. Match every term to defeat the guardians.',rooms:d});
+  }));
+  dt.appendChild(r1);
+  dt.appendChild(el('p','muted','3. Import a dungeon: copy the prompt, paste it into any AI chat (such as claude.ai), then paste the JSON it returns below.'));
+  var ip=document.createElement('textarea'),r2=el('div','row');ip.rows=4;ip.placeholder='Paste the JSON dungeon here';ip.setAttribute('aria-label','Dungeon JSON');
+  r2.appendChild(btn('Copy prompt','alt',function(){
+    var t=mkPrompt(inp.value.trim()||'my study topic',lv.value,sampleMat((SRC.file+'\n'+SRC.paste).trim()),[]);
+    try{navigator.clipboard.writeText(t).then(function(){im.textContent='Prompt copied. Paste it into an AI chat.'}).catch(function(){ip.value=t;im.textContent='Copy the prompt from the box.'})}catch(e){ip.value=t;im.textContent='Copy the prompt from the box.'}
+  }));
+  r2.appendChild(btn('Import dungeon','',function(){
+    try{var t=ip.value,d=norm(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)));if(d.rooms.length<3)throw 0;begin(inp.value.trim()||d.name||'Imported dungeon',lv.value,d)}
+    catch(e){im.textContent='That doesn’t look like a valid dungeon. Paste the whole JSON reply.'}
+  }));
+  dt.appendChild(ip);dt.appendChild(r2);dt.appendChild(im);c.appendChild(dt);
+  var lib=libGet();
+  if(lib.length){c.appendChild(el('h2',0,'Your dungeons'));c.appendChild(el('p','muted','Replays use the same questions in a new order, with your hero and options chosen above.'));
+    lib.forEach(function(e){var w=el('div','review'),r2=el('div','row');w.style.borderLeftColor='var(--edge)';
+      w.appendChild(el('strong',0,(e.d.name||'Dungeon')+' · '+e.topic));
+      w.appendChild(el('div','muted',e.d.rooms.length+' rooms · played '+e.plays+'×'+(e.plays?' · best '+e.best+'%':'')));
+      r2.style.marginTop='6px';r2.appendChild(btn('Replay','',function(){replay(e)}));
+      r2.appendChild(btn('Delete','alt',function(){libPut(libGet().filter(function(x){return x.id!==e.id}));home(null,inp.value)}));
+      w.appendChild(r2);c.appendChild(w)})}
+  try{var sv=JSON.parse(localStorage.getItem('td-save')||'null');if(sv&&sv.d){var rb=btn('Resume: '+sv.topic+' (room '+(sv.i+1)+' of '+sv.d.rooms.length+')','alt',function(){G=sv;CFG.hero=sv.hero;room()});rb.style.marginTop='12px';c.appendChild(rb)}}catch(e){}
+  if(msg)c.appendChild(el('p','err',msg));
+  if(!sample)c.appendChild(el('p','muted',NOCL?'Claude isn’t connected on this page, but you can still play. Open “Play without an AI connection” below, or sign in to claude.ai and reopen the link.':'Connecting to Claude… if you see a permission prompt, allow it.'));
+  app.appendChild(c);
+}
+
+function clean(s){return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')}
+function readFile(f){
+  var n=f.name.toLowerCase();
+  if(n.endsWith('.pptx'))return f.arrayBuffer().then(function(b){return JSZip.loadAsync(b)}).then(function(z){
+    var ks=Object.keys(z.files).filter(function(k){return /^ppt\/(slides\/slide|notesSlides\/notesSlide)\d+\.xml$/.test(k)}).sort(function(a,b){return +a.match(/\d+/g).pop()-+b.match(/\d+/g).pop()});
+    return Promise.all(ks.map(function(k){return z.file(k).async('string')})).then(function(xs){
+      var t=xs.map(function(x){return x.split('</a:p>').map(function(p){return clean((p.match(/<a:t[^>]*>[^<]*<\/a:t>/g)||[]).map(function(s){return s.replace(/<[^>]+>/g,'')}).join(''))}).filter(Boolean).join('\n')}).join('\n\n');
+      if(t.length<80)throw 0;return t})});
+  if(n.endsWith('.pdf'))return f.arrayBuffer().then(function(b){return pdfjsLib.getDocument({data:b}).promise}).then(function(pdf){
+    var ps=[];for(var i=1;i<=Math.min(pdf.numPages,60);i++)ps.push(pdf.getPage(i).then(function(p){return p.getTextContent()}).then(function(c){return c.items.map(function(s){return s.str}).join(' ')}));
+    return Promise.all(ps).then(function(a){var t=a.join('\n\n');if(t.trim().length<80)throw 0;return t})});
+  return f.text().then(function(t){if(t.trim().length<20)throw 0;return t});
+}
+
+var DLF={save:function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data],{type:'text/plain'}));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}};
+var PREV={json:function(p,o){
+  var direct=window.claude&&typeof window.claude.complete==='function';
+  var req=direct?fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:4000,messages:[{role:'user',content:p}]})})
+    :fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,tier:o&&o.modelTier})});
+  return req.then(function(r){return r.json().then(function(d){if(!r.ok&&!d.content)throw new Error(d.error||'request failed');return d})}).then(function(d){
+    var t=typeof d.text==='string'?d.text:(d.content||[]).map(function(x){return x.text||''}).join('');
+    return JSON.parse(t.replace(/```json|```/g,'').trim())})}};
+function cu(n){var c=window.claude;if(c&&typeof c.use==='function')return Promise.resolve(c.use(n)).then(function(x){return x||(n==='downloads'?DLF:null)});return Promise.resolve(n==='downloads'?DLF:null)}
+var AC=null,SND=false,CR=null;
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function tone(f,d,ty,v,sl){if(!SND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t+d);g.gain.setValueAtTime(v||.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(t+d)}catch(e){}}
+function sfx(k){
+  if(k==='win'){tone(523,.15,'triangle');setTimeout(function(){tone(784,.3,'triangle')},120)}
+  else if(k==='hit')tone(170,.35,'sawtooth',.1,50);
+  else if(k==='dice')for(var i=0;i<5;i++)setTimeout(function(){tone(300+Math.random()*400,.05,'square',.04)},i*70);
+  else if(k==='chest'){tone(660,.1);setTimeout(function(){tone(990,.35)},110)}
+}
+(function(){var b=document.getElementById('snd');if(!b)return;
+  b.onclick=function(){SND=!SND;b.textContent='Sound: '+(SND?'on':'off');b.setAttribute('aria-pressed',SND);clearInterval(CR);
+    if(SND){tone(440,.1);CR=setInterval(function(){tone(1500+Math.random()*1500,.02,'square',.006)},260+Math.random()*300)}};
+})();
+var WIN=['collapses in a clatter','shrieks and dissolves into smoke','staggers, then crumbles to dust','lets out a last rattling breath'],
+    HIT=['lashes out and you reel','claws across your guard','slams into you','strikes while your guard is down'];
+var IC={
+  potion:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 2h6v6l5 11a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3l5-11z" fill="#3fae6a" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  scroll:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#e8d6ac" stroke="currentColor" stroke-width="1.5"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.5"/></svg>',
+  shield:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#6b8fb5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+};
+var SV={flask:function(f){return '<svg viewBox="0 0 24 28" width="22" height="26" aria-hidden="true"><path d="M9 2h6v7l6 13a3 3 0 0 1-3 4H6a3 3 0 0 1-3-4l6-13z" fill="'+(f?'#c0392b':'none')+'" stroke="#e9dcc0" stroke-width="1.8" stroke-linejoin="round"/>'+(f?'':'<path d="M12 13l-2 4 3 2-1 4" stroke="#e9dcc0" fill="none" stroke-width="1.5"/>')+'</svg>'}};
+function mon(p,eye){return '<svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><path d="'+p+'" fill="#2b1d12" stroke="#8a6a3a" stroke-width="2" stroke-linejoin="round"/>'+eye+'</svg>'}
+var E=function(a){return a.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(p[2]||3)+'" fill="#e0733a"/>'}).join('')};
+var MON=[
+  mon('M12 30a20 18 0 1 1 40 0v8l-6 4v9H18v-9l-6-4z',E([[24,30,4],[40,30,4]])),
+  mon('M7 54C4 38 14 18 32 18s28 20 25 36z',E([[25,38],[39,38]])),
+  mon('M32 20l6-8 3 11 21-9-6 21-10 4-8 14-8-14-10-4-6-21 21 9 3-11z',E([[27,30,2.5],[37,30,2.5]])),
+  mon('M14 56V28a18 18 0 0 1 36 0v28l-6-6-6 6-6-6-6 6-6-6z',E([[25,29,3.5],[39,29,3.5]])),
+  mon('M32 8l6 10 12-2-4 12 10 8-12 6 2 14-14-6-14 6 2-14-12-6 10-8-4-12 12 2z',E([[26,30],[38,30]])),
+  mon('M6 46l14-6 4-16 12 6 14-14 4 16 10 4-12 9 8 14-18-5-14 9-6-14z',E([[26,32,3.5],[39,28,3.5]]))
+];
+function type(e,t){
+  if(CFG.fast||matchMedia('(prefers-reduced-motion:reduce)').matches){e.textContent=t;return}
+  var w=t.split(' '),i=0;G.tw=setInterval(function(){e.textContent=w.slice(0,++i).join(' ');if(i>=w.length)clearInterval(G.tw)},45);
+}
+
+function mkPrompt(topic,level,mat,wk){
+  var prompt='You design a D&D-style dungeon that works as a '+CFG.n+'-question unit quiz. Topic: '+topic+'. Level: '+level+'. '+
+  (mat?'Base every question ONLY on the study material below, spread across it. For term/definition lists (such as Quizlet exports) turn terms into questions. STUDY MATERIAL:\n'+mat+'\nEND OF MATERIAL. ':'')+
+  (wk.length?'The student previously struggled with these subtopics, so include extra questions on them: '+wk.join(', ')+'. ':'')+
+  'Return ONLY JSON: {"name":"dungeon name","intro":"2 sentence atmospheric intro","rooms":[ROOM,...]}. Exactly '+CFG.n+' rooms; the last is the boss with the hardest question and must have type "explain". '+
+  'Every ROOM has: "room" (room name), "scene" (1-2 vivid sentences), "monster" (name tied to the concept), "biome" (one of crypt, cavern, library, forge, throne, forest; whichever fits the scene), "type" ("mc", "blank" or "explain"), "tag" (the subtopic, 1-3 words, reused across related questions), "question", "hint" (one clue pointing toward the idea without giving the answer), "source" (where in the material it comes from, like "Slide 4" or "Page 2", or "" if no material), "explain" (1-2 sentences on the correct answer). '+
+  'Type mc adds "options" (4 strings), "answer" (0-3 index, vary it) and "why" (4 strings, one per option: why it is right, or why it is tempting but wrong). Type blank adds "answer" (1-3 word answer) and "accept" (array of acceptable variants). Type explain adds "rubric" (the key points a good 1-3 sentence answer must include). '+
+  'Use mostly mc, about a quarter blank, and about two explain besides the boss. Questions must be accurate and must not depend on the story. No markdown.';
+  return prompt}
+var SAMPLE={"name": "The Water Cycle", "intro": "Mist curls through a cavern where water never stops moving. Answer the guardians to follow it from sea to sky.", "rooms": [{"room": "The Sunlit Pool", "scene": "Warm light shimmers on a still underground lake.", "monster": "Mist Wraith", "type": "mc", "tag": "Evaporation", "biome": "cavern", "question": "What is the process by which liquid water turns into water vapor?", "options": ["Evaporation", "Condensation", "Precipitation", "Runoff"], "answer": 0, "why": ["Right: heat turns liquid water into vapor.", "Condensation is vapor turning back into liquid.", "Precipitation is water falling from clouds.", "Runoff is water flowing over land."], "hint": "Think of a puddle disappearing on a hot day.", "source": "", "explain": "Evaporation happens when heat gives water molecules enough energy to escape as vapor."}, {"room": "The Ember Gallery", "scene": "Heat pulses from a glowing crystal in the ceiling.", "monster": "Sun Golem", "type": "mc", "tag": "Energy", "biome": "forge", "question": "What provides the energy that drives the water cycle?", "options": ["The Sun", "Earth’s magnetic field", "Ocean tides", "Volcanic eruptions"], "answer": 0, "why": ["Right: solar heat powers evaporation and moves water around.", "The magnetic field does not move water.", "Tides are driven mainly by the Moon’s gravity.", "Volcanoes are too rare and local to drive the whole cycle."], "hint": "It rises every morning.", "source": "", "explain": "Energy from the Sun drives evaporation, which keeps water moving through the cycle."}, {"room": "The Cloud Chamber", "scene": "Vapor drifts upward and gathers into pale shapes.", "monster": "Fog Specter", "type": "blank", "tag": "Condensation", "biome": "crypt", "question": "What is it called when water vapor cools and turns into liquid droplets that form clouds?", "answer": "condensation", "accept": [], "hint": "It starts with “con” and has 12 letters.", "source": "", "explain": "Condensation is the cooling of water vapor into liquid droplets."}, {"room": "The Storm Hall", "scene": "Thunder rolls across a vaulted ceiling.", "monster": "Hail Imp", "type": "mc", "tag": "Precipitation", "biome": "library", "question": "Which of these is NOT a form of precipitation?", "options": ["Snow", "Hail", "Dew", "Rain"], "answer": 2, "why": ["Snow falls from clouds, so it is precipitation.", "Hail falls from clouds, so it is precipitation.", "Right: dew forms on surfaces by condensation and does not fall from clouds.", "Rain falls from clouds, so it is precipitation."], "hint": "Precipitation has to fall from the sky.", "source": "", "explain": "Dew condenses directly onto cool surfaces instead of falling from clouds."}, {"room": "The River Vault", "scene": "Water rushes along a carved stone channel.", "monster": "River Troll", "type": "mc", "tag": "Runoff", "biome": "forest", "question": "What is water called when it flows over land into streams and rivers?", "options": ["Runoff", "Transpiration", "Sublimation", "Condensation"], "answer": 0, "why": ["Right: runoff carries water toward rivers, lakes and oceans.", "Transpiration is water vapor released by plants.", "Sublimation is ice turning straight to vapor.", "Condensation is vapor turning to liquid."], "hint": "It runs off the land.", "source": "", "explain": "Runoff is rainwater or meltwater flowing across the surface to larger bodies of water."}, {"room": "The Rain Throne", "scene": "A great wheel of water turns slowly above a stone seat.", "monster": "The Tempest Dragon", "type": "explain", "tag": "Full cycle", "biome": "throne", "question": "Explain how a raindrop that falls on a field could become part of a cloud again.", "rubric": "The water runs off or soaks into the ground and reaches rivers or the sea; the Sun heats it so it evaporates (or plants release it by transpiration); the vapor rises, cools and condenses into cloud droplets.", "hint": "Follow the drop through three changes of state or place.", "source": "", "explain": "Water moves to the surface or ground, evaporates or transpires into vapor, rises, and condenses into clouds."}]};
+function norm(d){
+  d.rooms=(d.rooms||[]).filter(function(r){return r&&r.question&&((r.type==='blank'&&r.answer)||(r.type==='explain'&&r.rubric)||(r.type!=='blank'&&r.type!=='explain'&&r.options&&r.options.length>1&&r.answer>=0))});
+  d.rooms.forEach(function(r){if(r.type!=='blank'&&r.type!=='explain')r.type='mc';r.tag=r.tag||'General';r.room=r.room||'A dark room';r.monster=r.monster||'Shadow';r.scene=r.scene||'';r.explain=r.explain||''});
+  d.intro=d.intro||'You descend into the dark.';return d;
+}
+function fromTerms(text,n){
+  var rows=text.split(/\r?\n/).map(function(l){var p=l.split('\t');if(p.length<2)p=l.split(/\s[-–—:]\s|;/);return p.length>=2?[p[0].trim(),p.slice(1).join(' ').trim()]:null}).filter(function(r){return r&&r[0]&&r[1]});
+  if(rows.length<4)return null;
+  var sh=function(a){return a.slice().sort(function(){return Math.random()-.5})},cut=function(t,k){return t.length>k?t.slice(0,k-1)+'…':t};
+  var RN=['Crypt of Terms','Hall of Definitions','Vault of Vocabulary','Library of Lore','Forge of Facts','Throne of Words'],MN=['Skeleton Scribe','Lexicon Ghoul','Glossary Golem','Quiz Wraith','Term Troll','Rune Dragon'],BM=['crypt','library','cavern','forge','forest','throne'];
+  var use=sh(rows).slice(0,Math.min(n,rows.length));
+  return use.map(function(r,i){
+    var others=sh(rows.filter(function(x){return x!==r})).slice(0,3),room={room:RN[i%6]+(i>5?' '+(Math.floor(i/6)+1):''),scene:'Torchlight flickers across carved runes.',monster:MN[i%6],tag:'Terms',biome:BM[i%6],source:'Row '+(rows.indexOf(r)+1),explain:'“'+r[0]+'”: '+cut(r[1],160)},opts,k;
+    if(i%3===2&&r[0].split(' ').length<=3&&i<use.length-1){
+      return Object.assign(room,{type:'blank',question:'Type the term that matches: “'+cut(r[1],140)+'”',answer:r[0],accept:[],hint:'Starts with “'+r[0][0]+'” and has '+r[0].length+' characters.'});
+    }
+    if(i%2){
+      opts=sh([r].concat(others));k=opts.indexOf(r);
+      return Object.assign(room,{type:'mc',question:'Which term matches this definition? “'+cut(r[1],140)+'”',options:opts.map(function(x){return x[0]}),answer:k,why:opts.map(function(x){return x===r?'Right.':'“'+x[0]+'” means: '+cut(x[1],100)}),hint:'Starts with “'+r[0][0]+'”.'});
+    }
+    opts=sh([r].concat(others));k=opts.indexOf(r);
+    return Object.assign(room,{type:'mc',question:'What does “'+cut(r[0],80)+'” mean?',options:opts.map(function(x){return cut(x[1],110)}),answer:k,why:opts.map(function(x){return x===r?'Right.':'That is the definition of “'+x[0]+'”.'}),hint:'Think about where you saw “'+cut(r[0],30)+'”.'});
+  });
+}
+function build(topic,level,tr){
+  if(!sample){home('Claude isn’t connected here. Use “Play without an AI connection” below.',topic);return}
+  clear();
+  var c=el('div','card');
+  c.appendChild(el('div','big','🕯️'));
+  c.appendChild(el('h2',0,'Digging the dungeon…'));
+  c.appendChild(el('p','muted','Claude is carving '+CFG.n+' rooms about “'+topic+'”.'));
+  app.appendChild(c);
+  var mat=sampleMat((SRC.file+'\n'+SRC.paste).trim()),wk=[];
+  var fl=['Lighting torches…','Waking the monsters…','Hiding the treasure…','Sharpening the questions…'],fi=0,fv=setInterval(function(){if(!c.isConnected){clearInterval(fv);return}var p=c.querySelector('p');if(p&&!c.dataset.v)p.textContent=fl[fi++%4]},2500);
+  try{wk=JSON.parse(localStorage.getItem('td-weak:'+topic.toLowerCase())||'[]')}catch(e){}
+  var prompt=mkPrompt(topic,level,mat,wk);
+  sample.json(prompt,{cache:false,modelTier:'default'}).then(function(d){
+    d.rooms=(d.rooms||[]).filter(function(r){return r&&r.question&&((r.type==='blank'&&r.answer)||(r.type==='explain'&&r.rubric)||(r.type!=='blank'&&r.type!=='explain'&&r.options&&r.options.length>1&&r.answer>=0))});
+    d.rooms.forEach(function(r){if(r.type!=='blank'&&r.type!=='explain')r.type='mc';r.tag=r.tag||'General'});
+    if(d.rooms.length<3)throw 0;
+    return verify(d,c).then(function(d){if(CFG.rv)preview(topic,level,d);else begin(topic,level,d)});
+  }).catch(function(e){if(!tr&&!(e&&e.code==='not_granted'))return build(topic,level,1);
+    home(e&&e.code==='not_granted'?'Permission was declined, so no dungeon could be built.':'The dungeon collapsed while building. Try again.',topic);
+  });
+}
+
+function sampleMat(t){if(t.length<=24000)return t;var n=6,sz=4000,st=(t.length-sz)/(n-1),o=[];for(var i=0;i<n;i++)o.push(t.substr(Math.floor(i*st),sz));return o.join('\n[…]\n')}
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++)m[i]=[i];for(j=1;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function saveG(){try{var o={};['topic','level','d','i','hp','max','study','xp','res','miss','loot','inv','sh','hero','tmax','n0','queue','rem','streak','tags','log','hn','removed','lid'].forEach(function(k){o[k]=G[k]});localStorage.setItem('td-save',JSON.stringify(o))}catch(e){}}
+document.addEventListener('keydown',function(e){if(!G||G.ans||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;var k=+e.key;if(k>=1&&k<=4){var b=app.querySelectorAll('.opt')[k-1];if(b&&!b.disabled)b.click()}});
+function verify(d,c){
+  c.dataset.v=1;var p=c.querySelector('p');if(p)p.textContent='Checking every answer key…';
+  var list=d.rooms.map(function(r,i){return{i:i,q:r.question,type:r.type,options:r.options,keyed:r.type==='mc'?r.options[r.answer]:r.type==='blank'?r.answer:r.rubric}});
+  return sample.json('You are a strict fact-checker. For each quiz item decide independently whether the keyed answer is correct and the question is unambiguous (for multiple choice, exactly one option is correct). Items: '+JSON.stringify(list)+'\nReturn ONLY JSON {"bad":[indices of items with a wrong key, more than one correct option, or real ambiguity]}.',{cache:false,modelTier:'quick'})
+  .then(function(v){var bad=(v&&v.bad)||[],k=d.rooms.filter(function(r,i){return bad.indexOf(i)<0});if(k.length>=3&&d.rooms.length-k.length<=4){d.removed=d.rooms.length-k.length;d.rooms=k}return d}).catch(function(){return d});
+}
+function libGet(){try{return JSON.parse(localStorage.getItem('td-lib')||'[]')}catch(e){return[]}}
+function libPut(a){try{localStorage.setItem('td-lib',JSON.stringify(a.slice(0,10)))}catch(e){}}
+function libUpd(id,pct){var a=libGet();a.forEach(function(e){if(e.id===id){e.plays++;e.best=Math.max(e.best,pct)}});libPut(a)}
+function fresh(d){var rs=d.rooms.slice(),b=rs.pop(),mx=function(r){var c=shuf(r);delete c.rm;return c};
+  return{name:d.name,intro:d.intro,removed:0,rooms:rs.map(mx).sort(function(){return Math.random()-.5}).concat([mx(b)])}}
+function replay(e){begin(e.topic,e.level,fresh(e.d),e.id)}
+function begin(topic,level,d,lid){
+  if(!lid){lid=String(Date.now());var a=libGet();a.unshift({id:lid,topic:topic,level:level,d:JSON.parse(JSON.stringify(d)),plays:0,best:0});libPut(a)}
+  var H=HEROES[CFG.hero],mx=d.rooms.length<=7?3:d.rooms.length<=11?4:5;
+  G={topic:topic,level:level,d:d,i:0,lid:lid,srcD:JSON.parse(JSON.stringify(d)),hp:mx,max:mx,study:!!CFG.study,removed:d.removed||0,xp:0,res:[],miss:[],loot:[],inv:{potion:H.pt,scroll:H.sc,shield:0},sh:H.sh,ans:false,used:false,hero:CFG.hero,tmax:CFG.time&&!CFG.study?CFG.time+H.tm:0,n0:d.rooms.length,queue:[],rem:false,streak:0,tags:{},log:[],conf:null};
+  room();
+}
+
+function preview(topic,level,d){
+  clear();
+  var c=el('div','card'),cbs=[];
+  c.appendChild(el('h2',0,'Review the questions'));
+  c.appendChild(el('p','muted','Untick any question that looks wrong or off-topic. At least 3 must stay.'));
+  d.rooms.forEach(function(r){
+    var l=el('label','review'),cb=document.createElement('input');
+    l.style.display='block';cb.type='checkbox';cb.checked=true;cb.style.cssText='width:auto;margin-right:8px';cbs.push(cb);
+    l.appendChild(cb);l.appendChild(el('strong',0,r.question));
+    l.appendChild(el('div','muted',(r.type==='mc'?r.options[r.answer]:r.type==='blank'?r.answer:r.rubric)+' · '+r.tag+' · '+r.type));
+    c.appendChild(l);
+  });
+  c.appendChild(btn('Start the dungeon','',function(){
+    var k=d.rooms.filter(function(r,i){return cbs[i].checked});
+    if(k.length<3)return;d.rooms=k;begin(topic,level,d);
+  }));
+  app.appendChild(c);
+}
+
+function hud(){
+  var h=el('div','hud');
+  h.appendChild(el('span',0,'❤️'.repeat(Math.max(G.hp,0))+'🖤'.repeat(Math.max(3-G.hp,0))));
+  h.appendChild(el('span',0,G.d.name));
+  h.appendChild(el('span',0,'✨ '+G.xp+' XP'));
+  app.appendChild(h);
+  G.mapEl=minimap();app.appendChild(G.mapEl);
+}
+
+var ITEMS={potion:{e:'🧪',n:'Healing Potion'},scroll:{e:'📜',n:'Scroll of Insight'},shield:{e:'🛡️',n:'Shield'}};
+function hearts(){var h='',i;for(i=0;i<G.max;i++)h+=SV.flask(i<G.hp);return h+(G.sh?' '+IC.shield:'')}
+function updHud(){var s=app.querySelector('.hud span');if(s)s.innerHTML=hearts()}
+function drawInv(){
+  var v=G.invEl;v.textContent='';v.appendChild(el('span','muted','Pack:'));
+  ['potion','scroll','shield'].forEach(function(k){var it=ITEMS[k],n=G.inv[k];
+    var b=el('button','item');b.innerHTML=IC[k]+' '+it.n.split(' ').pop()+' ×'+n;b.type='button';
+    b.disabled=!n||G.ans||(k==='potion'&&G.hp>=G.max)||(k==='shield'&&G.sh)||(k==='scroll'&&G.used);
+    b.onclick=function(){useItem(k)};v.appendChild(b)});
+  var lg=el('div','muted','🧪 +1 heart · 📜 reveals a hint · 🛡️ blocks one hit');lg.style.flexBasis='100%';v.appendChild(lg);
+}
+function startTimer(fb,opts,boss){
+  clearInterval(G.timer);
+  if(!G.tmax)return;
+  var t=G.tmax,end=Date.now()+t*1000,bar=G.barEl,lab=G.labEl;
+  G.timer=setInterval(function(){
+    var left=Math.max(0,(end-Date.now())/1000);
+    bar.style.width=(left/t*100)+'%';lab.textContent='⏱️ '+Math.ceil(left)+'s';bar.classList.toggle('low',left<=5);
+    if(left<=0){clearInterval(G.timer);answer({ok:false,given:'(ran out of time)',to:1})}
+  },100);
+}
+function useItem(k){
+  if(!G.inv[k]||G.ans)return;
+  if(k==='potion')G.hp=Math.min(G.max,G.hp+1);
+  else if(k==='shield')G.sh=true;
+  else{G.hintEl.textContent='📜 Hint: '+(G.d.rooms[G.i].hint||'Look for the key term in the question.');G.used=true;G.hn=(G.hn||0)+1}
+  if(!G.study)G.inv[k]--;drawInv();updHud();
+}
+function minimap(){
+  var n=G.d.rooms.length,cols=3,rows=Math.ceil(n/cols),W=300,cw=W/cols,ch=60,NS='http://www.w3.org/2000/svg';
+  var wrap=el('div','mmcard'),s=document.createElementNS(NS,'svg');
+  s.setAttribute('viewBox','0 0 '+W+' '+rows*ch);s.setAttribute('class','mm');s.setAttribute('role','img');
+  s.setAttribute('aria-label','Dungeon map: room '+(Math.min(G.i,n-1)+1)+' of '+n);
+  function pos(i){var r=Math.floor(i/cols),c=i%cols;if(r%2)c=cols-1-c;return[c*cw+cw/2,r*ch+ch/2]}
+  function mk(t,a,x){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+  var i,p,q;
+  for(i=0;i<n-1;i++){p=pos(i);q=pos(i+1);s.appendChild(mk('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],'class':'mc'+(G.res[i]?' open':'')}))}
+  for(i=0;i<n;i++){p=pos(i);
+    var st=G.res[i]==='w'?'lost':G.res[i]?'done':i===G.i?'cur':'';
+    var ic=G.res[i]==='w'?'✗':G.res[i]?'✓':i===G.i?HEROES[G.hero].e:i===n-1?'🐲':'?';
+    s.appendChild(mk('rect',{x:p[0]-30,y:p[1]-20,width:60,height:40,rx:10,'class':'mr '+st}));
+    s.appendChild(mk('text',{x:p[0],y:p[1]+7,'text-anchor':'middle','class':'mt'+(st?' w':'')},ic));
+    if(G.loot[i])s.appendChild(mk('text',{x:p[0]+27,y:p[1]-14,'text-anchor':'middle','class':'ml'},G.loot[i]));
+  }
+  wrap.appendChild(s);return wrap;
+}
+
+function room(){
+  clear();
+  var r=G.d.rooms[G.i],boss=G.i===G.d.rooms.length-1;G.ans=false;G.used=false;G.conf=null;document.documentElement.dataset.biome=r.biome||'crypt';saveG();clearInterval(G.tw);
+  if(G.i===0){var intro=el('div','card');intro.appendChild(el('p','room',G.d.intro));if(G.removed)intro.appendChild(el('p','muted','🔍 The answer check removed '+G.removed+' doubtful question'+(G.removed>1?'s':'')+'.'));app.appendChild(intro)}
+  hud();
+  var c=el('div','card'),fb=el('div'),opts=el('div','opts');G.fbEl=fb;fb.setAttribute('aria-live','polite');
+  if(G.tmax){var tm=el('div','timer'),tr=el('div','track');G.barEl=el('div','fill');G.labEl=el('div','tlab','');tr.appendChild(G.barEl);tm.appendChild(G.labEl);tm.appendChild(tr);c.appendChild(tm)}
+  var mo=el('div','monster');mo.innerHTML=MON[boss?5:G.i%5];c.appendChild(mo);G.moEl=mo;
+  c.appendChild(el('h2',0,(r.rm?'REMATCH: ':boss?'BOSS: ':'')+r.room+' · '+r.monster));
+  var sc=el('p','room','');c.appendChild(sc);type(sc,r.scene);
+  c.appendChild(el('p',0,r.question));
+  var cf=el('div','row');cf.appendChild(el('span','muted','How sure are you?'));
+  ['Sure','Unsure'].forEach(function(t){var b=el('button','item',t);b.type='button';b.setAttribute('aria-pressed','false');
+    b.onclick=function(){G.conf=t;[].forEach.call(cf.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)})};cf.appendChild(b)});
+  c.appendChild(cf);
+  G.hintEl=el('p','muted');c.appendChild(G.hintEl);
+  if(r.type==='mc'){
+    r.options.forEach(function(o,k){var b=el('button','opt',String.fromCharCode(65+k)+'. '+o);b.type='button';
+      b.onclick=function(){answer({ok:k===r.answer,given:o,why:r.why&&r.why[k],k:k,mc:1})};opts.appendChild(b)});
+  }else{
+    var f=document.createElement(r.type==='blank'?'input':'textarea');
+    f.className='fld';f.placeholder=r.type==='blank'?'Type your answer':'Explain in 1-3 sentences';f.setAttribute('aria-label','Your answer');if(r.type==='explain')f.rows=3;
+    var sb=btn('Submit','sub',function(){
+      var v=f.value.trim();if(!v)return;
+      if(r.type==='blank'){
+        var nz=function(s){return String(s).toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim()};
+        answer({ok:[r.answer].concat(r.accept||[]).some(function(a){a=nz(a);var b=nz(v);return a===b||(a.length>=5&&lev(a,b)<=(a.length>=9?2:1))}),given:v});
+      }else{
+        clearInterval(G.timer);sb.disabled=true;f.disabled=true;fb.className='fb';
+        if(!sample){fb.textContent='Compare your answer with the key points: '+r.rubric+' Did you cover them? ';[['I got it',1],['I missed it',0]].forEach(function(o){fb.appendChild(btn(o[0],o[1]?'':'alt',function(){answer({ok:!!o[1],given:v})}))});return}
+        fb.textContent='Claude is grading your answer…';
+        sample.json('Question: '+r.question+'\nKey points a good answer must include: '+r.rubric+'\nStudent answer: '+v+'\nReturn ONLY JSON {"correct":true or false,"feedback":"1-2 sentences on what the student got right and what is missing"}. correct is true if the answer captures the key ideas, even in different words.',{cache:false,modelTier:'quick'})
+        .then(function(g){answer({ok:!!g.correct,given:v,why:g.feedback,ex:1})})
+        .catch(function(){sb.disabled=false;f.disabled=false;fb.textContent='Grading failed. Try submitting again.'});
+      }
+    });
+    f.onkeydown=function(e){if(e.key==='Enter'&&r.type==='blank')sb.click()};
+    opts.appendChild(f);opts.appendChild(sb);
+  }
+  c.appendChild(opts);G.invEl=el('div','inv');c.appendChild(G.invEl);c.appendChild(fb);
+  app.appendChild(c);drawInv();updHud();startTimer(fb,opts,boss);
+  if(f)f.focus();
+}
+
+function shuf(r){
+  var q=JSON.parse(JSON.stringify(r));q.rm=true;
+  if(q.type==='mc'){
+    var o=q.options.map(function(t,i){return{t:t,r:i===r.answer,w:q.why&&q.why[i]}}).sort(function(){return Math.random()-.5});
+    q.options=o.map(function(x){return x.t});q.why=o.map(function(x){return x.w});q.answer=o.findIndex(function(x){return x.r});
+  }
+  return q;
+}
+
+function answer(a){
+  if(G.ans)return;clearInterval(G.timer);G.ans=true;
+  var r=G.d.rooms[G.i],ok=a.ok,boss=G.i===G.d.rooms.length-1,roll=1+Math.floor(Math.random()*20),shd=false,fb=G.fbEl,H=HEROES[G.hero],LS=G.study?'':' −1 ❤️';
+  [].forEach.call(app.querySelectorAll('.opt,.fld,.sub'),function(x){x.disabled=true});
+  if(r.type==='mc'){var bs=app.querySelectorAll('.opt');bs[r.answer].classList.add('right');if(!ok&&bs[a.k])bs[a.k].classList.add('wrong')}
+  var corr=r.type==='mc'?r.options[r.answer]:r.type==='blank'?r.answer:r.rubric;
+  if(!r.rm){var tg=G.tags[r.tag]=G.tags[r.tag]||[0,0];tg[1]++;if(ok)tg[0]++}
+  G.log.push({q:r.question,tag:r.tag,type:r.type,ok:ok,conf:G.conf||'',given:a.given,correct:corr,rm:!!r.rm});
+  var dmg=0;
+  if(ok){dmg=(boss?30:10)+roll;G.xp+=dmg;G.res[G.i]='r';G.streak++}
+  else{G.streak=0;G.res[G.i]='w';if(G.sh){G.sh=false;shd=true}else if(!G.study)G.hp--;
+    if(!r.rm){G.miss.push({q:r.question,a:corr,yours:a.given||'(no answer)',e:r.explain});G.queue.push(r)}}
+  fb.className='fb';fb.textContent='';sfx('dice');
+  if(ok){G.moEl.classList.add('slain');sfx('win')}else{app.classList.add('jolt');setTimeout(function(){app.classList.remove('jolt')},450);sfx('hit')}
+  var card=fb.parentNode,fl=el('div','float '+(ok?'up':'dn'),ok?'+'+dmg+' XP':shd?'Blocked!':G.study?'Miss':'−1 ❤️');card.appendChild(fl);setTimeout(function(){fl.remove()},1300);
+  fb.appendChild(el('span','dice roll','🎲'));
+  fb.appendChild(el('strong',0,' d20: '+roll+' — '+(ok?r.monster+' '+pick(WIN)+'! +'+dmg+' XP':a.to?'⏱️ Time’s up! '+(shd?'Your shield rings and holds.':r.monster+' '+pick(HIT)+'.'+LS):shd?'Your shield rings and holds against '+r.monster+'. No damage.':r.monster+' '+pick(HIT)+'!'+LS)));
+  var P=function(t,c){fb.appendChild(el('p',c||0,t))};
+  if(a.why&&a.mc&&!ok)P('Why that tempts people: '+a.why);
+  if(a.why&&a.ex)P('Feedback: '+a.why);
+  if(!ok&&r.type==='blank')P('Correct answer: '+r.answer);
+  if(r.type==='explain')P('Key points: '+r.rubric);
+  P(r.explain);
+  if(r.source)P('📖 Source: '+r.source,'muted');
+  var gain=[],kinds=['scroll','scroll','potion','potion','shield'];
+  if(ok&&!G.used&&!r.rm&&Math.random()<.6)gain.push('clean');
+  if(ok&&G.streak%(H.lb?2:3)===0)gain.push('streak');
+  gain.forEach(function(w){var kd=kinds[Math.floor(Math.random()*5)];G.inv[kd]=Math.min(G.inv[kd]+1,3);G.loot[G.i]=ITEMS[kd].e;
+    P('🎁 '+(w==='clean'?'Earned for solving it without a hint':'Streak of '+G.streak+' in a row')+': '+ITEMS[kd].e+' '+ITEMS[kd].n+'!')});
+  if(gain.length)sfx('chest');drawInv();updHud();var nm=minimap();G.mapEl.replaceWith(nm);G.mapEl=nm;
+  var last=G.i>=G.d.rooms.length-1,dead=G.hp<=0,more=!G.rem&&G.queue.length>0;
+  fb.appendChild(btn(dead?'You fall…':last?(more?'Face your rematch ⚔️':'See the outcome'):'Next room →','',function(){
+    if(dead)end(true);
+    else if(last&&more){G.rem=true;G.d.rooms=G.d.rooms.concat(G.queue.map(shuf));G.queue=[];G.i++;room()}
+    else if(last)end(false);
+    else{G.i++;room()}
+  }));
+}
+
+function end(dead){
+  clear();clearInterval(G.timer);try{localStorage.removeItem('td-save')}catch(e){}
+  var n=G.n0,got=G.res.slice(0,n).filter(function(x){return x==='r'}).length,pct=Math.round(got/n*100),won=!dead&&pct>=70;libUpd(G.lid,pct);
+  var rec=G.log.filter(function(l){return l.rm&&l.ok}).length,cw=G.log.filter(function(l){return !l.ok&&l.conf==='Sure'&&!l.rm}).length;
+  var c=el('div','card scroll'),tk=Object.keys(G.tags);document.documentElement.dataset.biome='';
+  c.appendChild(el('div','big',dead?'💀':won?'🏆':'🕯️'));
+  var RK=['Apprentice','Squire','Adventurer','Champion','Archmage'],rk=dead?0:pct>=90?4:pct>=80?3:pct>=70?2:pct>=50?1:0,bd=[],rms=G.log.filter(function(l){return l.rm});
+  c.appendChild(el('div','rank','Rank: '+RK[rk]));
+  if(!dead&&!G.miss.length)bd.push('Flawless');
+  if(rms.length&&rms.every(function(l){return l.ok}))bd.push('Rematch master');
+  if(!dead&&!G.hn)bd.push('No hints');
+  if(!dead&&!cw&&G.log.some(function(l){return l.conf==='Sure'}))bd.push('Sure and right');
+  if(bd.length){var bb=el('div','badges');bd.forEach(function(t){bb.appendChild(el('span','badge',t))});c.appendChild(bb)}
+  var lt=G.loot.filter(Boolean).join(' ');if(lt)c.appendChild(el('p','muted','Loot haul: '+lt));
+  c.appendChild(el('h2',0,dead?'You were defeated':won?'Dungeon cleared!':'You escaped, barely'));
+  c.appendChild(el('p',0,G.topic+': '+got+' of '+n+' right on the first try · '+G.xp+' XP · unit score '+pct+'%'+(rec?' · '+rec+' recovered in the rematch':'')+'.'));
+  if(cw)c.appendChild(el('p',0,'⚠️ '+cw+' answer'+(cw>1?'s':'')+' you marked “Sure” '+(cw>1?'were':'was')+' wrong. Those are your most important gaps.'));
+  if(tk.length){
+    c.appendChild(el('h2',0,'By subtopic'));
+    tk.forEach(function(t){var v=G.tags[t],p=Math.round(v[0]/v[1]*100),w=el('div','tg'),tr=el('div','track'),f=el('div','fill');
+      w.appendChild(el('span',0,t+' · '+v[0]+'/'+v[1]));f.style.width=p+'%';if(p<60)f.classList.add('low');tr.appendChild(f);w.appendChild(tr);c.appendChild(w)});
+    try{var weak=tk.filter(function(t){return G.tags[t][0]/G.tags[t][1]<.6});
+      localStorage.setItem('td-weak:'+G.topic.toLowerCase(),JSON.stringify(weak));
+      if(weak.length)c.appendChild(el('p','muted','Saved on this device: your next dungeon on this topic will focus on '+weak.join(', ')+'.'));
+    }catch(e){}
+  }
+  if(G.miss.length){
+    c.appendChild(el('h2',0,'Study these'));
+    G.miss.forEach(function(m){var v=el('div','review');
+      v.appendChild(el('strong',0,m.q));v.appendChild(el('div',0,'You said: '+m.yours));v.appendChild(el('div',0,'Correct: '+m.a));v.appendChild(el('div','muted',m.e));c.appendChild(v)});
+  }
+  var row=el('div','row');
+  row.appendChild(btn('Replay this dungeon','',function(){var e=libGet().filter(function(x){return x.id===G.lid})[0]||(G.srcD&&{id:G.lid,topic:G.topic,level:G.level,d:G.srcD});if(e)replay(e);else build(G.topic,G.level)}));
+  row.appendChild(btn('New dungeon, same topic','',function(){build(G.topic,G.level)}));
+  row.appendChild(btn('Choose another topic','alt',function(){G=null;SRC={file:'',paste:'',name:'',note:''};home(null,'')}));
+  row.appendChild(btn('Download results (CSV)','alt',function(){
+    cu('downloads').then(function(d){
+      if(!d)return;var q=function(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"'};
+      var rows=[['Question','Subtopic','Type','Result','Confidence','Your answer','Correct answer','Rematch']].concat(G.log.map(function(l){return[l.q,l.tag,l.type,l.ok?'Correct':'Wrong',l.conf,l.given,l.correct,l.rm?'Yes':'']}));
+      return d.save({filename:'dungeon-results.csv',data:rows.map(function(r){return r.map(q).join(',')}).join('\n')});
+    }).catch(function(){});
+  }));
+  if(G.miss.length)row.appendChild(btn('Save study guide','alt',function(){cu('downloads').then(function(d){if(!d)return;return d.save({filename:'study-guide.txt',data:G.topic+' — study guide\n\n'+G.miss.map(function(m,i){return(i+1)+'. '+m.q+'\n   Answer: '+m.a+'\n   '+m.e}).join('\n\n')})}).catch(function(){})}));
+  c.appendChild(row);app.appendChild(c);
+}
+})();
+</script>
+</body>
+</html>
