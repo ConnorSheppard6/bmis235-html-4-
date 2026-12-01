@@ -1,15 +1,14 @@
-# BMIS 235 · HTML-3 · Links + CSS: Your Own Site
+# HTML-4: Topic Dungeon
+**By:** Connor Sheppard (csheppard3)
+**Live site:** https://YOUR-PROJECT.pages.dev
 
-**Name:** YOUR NAME
-**GU username:** YOUR-GU-USERNAME
+## My path
+Path 2 · Full build.
 
-My live page: https://YOUR-GITHUB-USERNAME.github.io/bmis235-html-3/
+## What I built
+Topic Dungeon, a dungeon crawler that turns study material into a quiz. YOUR WORDS: which class or concept it is for.
 
-Instructions: https://gu-27.github.io/html-module/html-3.html
-
-## What's in this folder
-
-- `index.html` — your home page (keep this name)
-- `page1.html`, `page2.html`, `page3.html` — rename these to your own page names
-- `styles.css` — your brand: one file that styles every page linked to it
-- `img/` — your menu images (replace these with the ones you make in Excel)
+## What I decided vs what AI built
+**I decided:** YOUR WORDS.
+**AI built:** Claude wrote the game code, pages and styles from my instructions.
+**I checked it by:** YOUR WORDS (how you compared the questions to your class material).

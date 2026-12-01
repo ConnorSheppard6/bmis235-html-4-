@@ -1,72 +1,32 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap');
 /* =====================================================================
-   styles.css  ·  YOUR BRAND
-   ---------------------------------------------------------------------
-   This one file is your brand guide. Every page that links to it gets
-   the same font, the same colors and the same spacing.
-   Change a color here once, and every page changes.
-
-   Use the same font and colors you picked for your Excel menu images,
-   so the menu and the pages look like one brand.
+   styles.css  ·  TOPIC DUNGEON
+   One file styles every page. Change a color here and every page changes.
    ===================================================================== */
-
 body {
-    font-family: 'Fredoka', sans-serif;
-    background-color: #f4efe6;
-    background-size: 28px 28px;
-    color: #232b32;
+    font-family: 'EB Garamond', Georgia, serif;
+    background: radial-gradient(ellipse at 50% 0, rgba(224,115,58,.3), transparent 55%), #15111b;
+    color: #eadcbc;
     margin: 0;
     padding: 0 20px 40px 20px;
+    font-size: 20px;
 }
+nav { background-color: #0b0910; border-bottom: 4px double #e0733a; padding: 14px; text-align: center; margin: 0 -20px; }
+nav img { height: 50px; margin: 4px; vertical-align: middle; }
+nav a { text-decoration: none; }
+nav a:hover img { filter: brightness(1.3); }
+h1, h2 { font-family: 'Cinzel', serif; text-align: center; letter-spacing: 2px; }
+h1 { color: #e0733a; font-size: 40px; }
+h2 { color: #f3dfb0; font-size: 26px; }
+p, ul { max-width: 640px; margin: 20px auto; line-height: 1.5; }
+ul { padding-left: 24px; }
+a { color: #f0a070; }
+.card { max-width: 640px; margin: 24px auto; padding: 8px 24px; color: #2b1d12; border: 2px solid #8a6a3a; border-radius: 6px 16px 6px 16px;
+        background: radial-gradient(circle at 15% 10%, rgba(255,255,255,.3), transparent 40%), #e8d6ac; box-shadow: inset 0 0 0 4px #e8d6ac, inset 0 0 0 6px #8a6a3a, 0 8px 24px rgba(0,0,0,.5); }
+.card h2 { color: #8c2f1a; }
+.card a { color: #8c2f1a; }
+.btn { display: block; width: fit-content; margin: 28px auto; padding: 14px 28px; font-family: 'Cinzel', serif; font-weight: 700; text-transform: uppercase;
+       letter-spacing: 1px; text-decoration: none; color: #f3dfb0; background: linear-gradient(#7a4a26, #4a2a14); border: 2px solid #2a1608; border-radius: 6px; box-shadow: 0 3px 0 #1d0f05; }
+footer { text-align: center; font-size: 14px; color: #9b8f78; margin-top: 40px; }
 
-/* the menu at the top of every page */
-nav {
-    background-color: #1a434e;
-    border-bottom: 5px solid #d95d39;
-    padding: 14px;
-    text-align: center;
-}
-
-/* every image inside the menu is forced to the same height.
-   If your images still look different sizes, their WIDTHS are
-   different: go back to Excel and make every cell the same size. */
-nav img {
-    height: 50px;
-    margin: 4px;
-    vertical-align: middle;
-}
-
-/* no underline or border around the image links */
-nav a {
-    text-decoration: none;
-}
-
-h1 {
-    color: #d95d39;
-    text-align: center;
-    font-size: 40px;
-}
-
-p {
-    max-width: 600px;
-    margin: 20px auto;
-    font-size: 18px;
-    line-height: 1.5;
-}
-
-footer {
-    text-align: center;
-    font-size: 14px;
-    color: #777777;
-    margin-top: 40px;
-}
-
-  /* Swiss cheese wedge cursor. The "3 3" is the hotspot (the tip of the triangle). */
-  html, body {
-    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><polygon points='3,3 32,13 13,32' fill='%23FFC83D' stroke='%23C98A00' stroke-width='2' stroke-linejoin='round'/><circle cx='11' cy='11' r='2.6' fill='%23E5A500'/><circle cx='20' cy='15' r='2' fill='%23E5A500'/><circle cx='15' cy='21' r='2.2' fill='%23E5A500'/><circle cx='24' cy='19' r='1.2' fill='%23E5A500'/><circle cx='16' cy='15' r='1' fill='%23E5A500'/></svg>") 3 3, auto;
-  }
-
-  /* Keep the cheese cursor on links and buttons too */
-  a, button, [role="button"] {
-    cursor: inherit;
-  }
+.todo { background: #fff3b0; color: #5a1a00; padding: 0 4px; border-radius: 3px; }
