@@ -585,37 +585,7 @@ function end(dead){
   c.appendChild(row);app.appendChild(c);
 }
 })();
-<script>
-// Define your questions array so the generator has data to build rooms
-var Q = [
-    {
-        q: "What is the primary purpose of a database management system?",
-        a: "To store, retrieve, and manage data efficiently",
-        opts: ["To create website graphics", "To store, retrieve, and manage data efficiently", "To write code automatically", "To style web pages"],
-        tag: "Databases",
-        explain: "A DBMS provides an efficient interface for handling structured data securely."
-    },
-    {
-        q: "Which HTML tag is used to define an internal style sheet?",
-        a: "<style>",
-        opts: ["<script>", "<css>", "<style>", "<design>"],
-        tag: "HTML",
-        explain: "The <style> tag is used to write CSS rules directly inside an HTML document."
-    }
-];
 
-// Safe initialization to trigger the dungeon generator on page load
-window.addEventListener('DOMContentLoaded', function() {
-    try {
-        if (typeof initDungeon === 'function') {
-            initDungeon();
-        } else if (typeof start === 'function') {
-            start();
-        }
-    } catch (err) {
-        console.error("Dungeon generation error caught: ", err);
-    }
-});
 </script>
 </body>
 </html>
