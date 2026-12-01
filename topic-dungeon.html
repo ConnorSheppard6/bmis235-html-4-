@@ -505,6 +505,13 @@ function answer(a){
   if(ok){dmg=(boss?30:10)+roll;G.xp+=dmg;G.res[G.i]='r';G.streak++}
   else{G.streak=0;G.res[G.i]='w';if(G.sh){G.sh=false;shd=true}else if(!G.study)G.hp--;
     if(!r.rm){G.miss.push({q:r.question,a:corr,yours:a.given||'(no answer)',e:r.explain});G.queue.push(r)}}
+  if (!ok && !r.rm) {
+    try {
+        var missed = JSON.parse(localStorage.getItem('td-missed') || '[]');
+        missed.push({ q: r.question, a: corr, e: r.explain, tag: r.tag, src: r.source, box: 0, misses: 1 });
+        localStorage.setItem('td-missed', JSON.stringify(missed));
+    } catch (e) {}
+}
   fb.className='fb';fb.textContent='';sfx('dice');
   if(ok){G.moEl.classList.add('slain');sfx('win')}else{app.classList.add('jolt');setTimeout(function(){app.classList.remove('jolt')},450);sfx('hit')}
   var card=fb.parentNode,fl=el('div','float '+(ok?'up':'dn'),ok?'+'+dmg+' XP':shd?'Blocked!':G.study?'Miss':'−1 ❤️');card.appendChild(fl);setTimeout(function(){fl.remove()},1300);
