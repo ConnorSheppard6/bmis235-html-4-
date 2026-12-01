@@ -585,7 +585,33 @@ function end(dead){
   c.appendChild(row);app.appendChild(c);
 }
 })();
-
+async function generateAIRoom(topic) {
+    try {
+        // Example structure for calling a backend AI service or API
+        const response = await fetch('https://api.yourbackend.com/generate-room', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prompt: `Create a multiple-choice dungeon room question about ${topic}` })
+        });
+        
+        const data = await response.json();
+        
+        // Push the AI-generated room directly into your game's question array
+        Q.push({
+            q: data.question,
+            a: data.correctAnswer,
+            opts: data.options,
+            tag: topic,
+            explain: data.explanation
+        });
+        
+        console.log("New AI room generated and added!");
+    } catch (error) {
+        console.error("Failed to generate AI room:", error);
+    }
+}
 </script>
 </body>
 </html>
