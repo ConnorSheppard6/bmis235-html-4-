@@ -142,22 +142,57 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function clear(){app.textContent=''}
 function btn(t,c,f){var b=el('button','btn '+(c||''),t);b.type='button';b.onclick=f;return b}
 
-var HASUSE=window.claude&&typeof window.claude.use==='function',DIRECT=window.claude&&typeof window.claude.complete==='function',NOCL=false;
-function setS(x){sample=x;NOCL=!x;if(!G)home()}
-cu('sample').then(function(x){
-  if(x)return setS(x);
-  if(HASUSE)return setS(null);
-  if(DIRECT)return setS(PREV);
-  return fetch('/api/claude').then(function(r){setS(r.status===405?PREV:null)}).catch(function(){setS(null)});
-}).catch(function(){setS(null)});
+/* ===== AI connection: calls the Claude API directly from the browser using a key the user pastes in ===== */
+var NOCL=false;
+var MODELS={full:'claude-sonnet-5-5',quick:'claude-haiku-5-5'};
+function getKey(){try{return localStorage.getItem('td-key')||''}catch(e){return ''}}
+function aiJson(p,o){
+  var key=getKey(),quick=!!(o&&o.modelTier==='quick');
+  if(!key){var ne=new Error('No API key');ne.code='no_key';return Promise.reject(ne)}
+  return fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:quick?MODELS.quick:MODELS.full,max_tokens:quick?1500:10000,messages:[{role:'user',content:p}]})
+  }).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(d){
+      if(!r.ok){var e=new Error((d.error&&d.error.message)||('Request failed ('+r.status+')'));e.code=(r.status===401||r.status===403)?'bad_key':'http';throw e}
+      return d;
+    });
+  }).then(function(d){
+    var t=(d.content||[]).map(function(x){return x.text||''}).join(''),s=t.indexOf('{'),e=t.lastIndexOf('}');
+    if(s<0||e<=s)throw new Error('The AI reply had no JSON');
+    return JSON.parse(t.slice(s,e+1));
+  });
+}
+function refreshAI(){sample=getKey()?{json:aiJson}:null;NOCL=!sample}
+refreshAI();
 home();
 
 function home(msg,topicVal){
   clear();document.documentElement.dataset.biome='';
   var c=el('div','card');
-  if(!HASUSE&&!DIRECT&&/github\.io$/.test(location.hostname)){var bn=el('p','muted','This copy has no AI connection, so use “Play without an AI connection” below. To have Claude write dungeons, ');var lk=el('a',0,'play the live version');lk.href='https://claude.ai/artifact/FAR6vyeNSh4vNFw4HhoYhw';lk.target='_blank';lk.rel='noopener';bn.appendChild(lk);bn.appendChild(document.createTextNode('.'));c.appendChild(bn)}
   c.appendChild(el('h1',0,'Choose your quest'));
   c.appendChild(el('p',0,'Type any topic you want to study. A dungeon is built around it: each room has a monster, and you defeat it by answering its question. Survive the boss and you pass the unit. Loot chests along the way for potions, scrolls and shields.'));
+  var kb=el('div','review');kb.style.borderLeftColor='var(--edge)';
+  if(sample){
+    kb.appendChild(el('strong',0,'🔑 Claude is connected'));
+    kb.appendChild(el('div','muted','Your API key is saved in this browser only. Claude will write the dungeon and the questions for any topic you enter.'));
+    var kr=el('div','row');kr.style.marginTop='6px';
+    kr.appendChild(btn('Remove key','alt',function(){try{localStorage.removeItem('td-key')}catch(e){}refreshAI();home(null,inp.value)}));
+    kb.appendChild(kr);
+  }else{
+    kb.appendChild(el('strong',0,'🔑 Connect Claude to generate dungeons'));
+    kb.appendChild(el('div','muted','Paste an Anthropic API key (create one at console.anthropic.com). It is stored only in this browser and sent only to api.anthropic.com. Don’t do this on a shared computer.'));
+    var ki=document.createElement('input'),km=el('div','err'),kr2=el('div','row');
+    ki.type='password';ki.placeholder='sk-ant-…';ki.autocomplete='off';ki.setAttribute('aria-label','Anthropic API key');ki.style.marginTop='8px';
+    var saveKey=function(){var v=ki.value.trim();if(!/^sk-/.test(v)){km.textContent='That doesn’t look like an API key. It should start with sk-.';return}
+      try{localStorage.setItem('td-key',v)}catch(e){km.textContent='This browser blocked saving the key.';return}
+      refreshAI();home(null,inp.value)};
+    ki.onkeydown=function(e){if(e.key==='Enter')saveKey()};
+    kr2.style.marginTop='6px';kr2.appendChild(btn('Save key','',saveKey));
+    kb.appendChild(ki);kb.appendChild(kr2);kb.appendChild(km);
+  }
+  c.appendChild(kb);
   var inp=el('input');inp.placeholder='e.g. The French Revolution';inp.value=topicVal||'';inp.maxLength=120;inp.setAttribute('aria-label','Topic');
   c.appendChild(inp);
   c.appendChild(el('h2',0,'Choose your hero'));
@@ -223,7 +258,7 @@ function home(msg,topicVal){
       w.appendChild(r2);c.appendChild(w)})}
   try{var sv=JSON.parse(localStorage.getItem('td-save')||'null');if(sv&&sv.d){var rb=btn('Resume: '+sv.topic+' (room '+(sv.i+1)+' of '+sv.d.rooms.length+')','alt',function(){G=sv;CFG.hero=sv.hero;room()});rb.style.marginTop='12px';c.appendChild(rb)}}catch(e){}
   if(msg)c.appendChild(el('p','err',msg));
-  if(!sample)c.appendChild(el('p','muted',NOCL?'Claude isn’t connected on this page, but you can still play. Open “Play without an AI connection” below, or sign in to claude.ai and reopen the link.':'Connecting to Claude… if you see a permission prompt, allow it.'));
+  if(!sample)c.appendChild(el('p','muted','Add your API key above to have Claude write dungeons and questions, or open “Play without an AI connection” below.'));
   app.appendChild(c);
 }
 
@@ -242,14 +277,7 @@ function readFile(f){
 }
 
 var DLF={save:function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data],{type:'text/plain'}));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}};
-var PREV={json:function(p,o){
-  var direct=window.claude&&typeof window.claude.complete==='function';
-  var req=direct?fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:4000,messages:[{role:'user',content:p}]})})
-    :fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,tier:o&&o.modelTier})});
-  return req.then(function(r){return r.json().then(function(d){if(!r.ok&&!d.content)throw new Error(d.error||'request failed');return d})}).then(function(d){
-    var t=typeof d.text==='string'?d.text:(d.content||[]).map(function(x){return x.text||''}).join('');
-    return JSON.parse(t.replace(/```json|```/g,'').trim())})}};
-function cu(n){var c=window.claude;if(c&&typeof c.use==='function')return Promise.resolve(c.use(n)).then(function(x){return x||(n==='downloads'?DLF:null)});return Promise.resolve(n==='downloads'?DLF:null)}
+function cu(n){return Promise.resolve(n==='downloads'?DLF:null)}
 var AC=null,SND=false,CR=null;
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function tone(f,d,ty,v,sl){if(!SND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t+d);g.gain.setValueAtTime(v||.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(t+d)}catch(e){}}
@@ -321,12 +349,12 @@ function fromTerms(text,n){
   });
 }
 function build(topic,level,tr){
-  if(!sample){home('Claude isn’t connected here. Use “Play without an AI connection” below.',topic);return}
+  if(!sample){home('Add your API key above first, or use “Play without an AI connection” below.',topic);return}
   clear();
   var c=el('div','card');
   c.appendChild(el('div','big','🕯️'));
   c.appendChild(el('h2',0,'Digging the dungeon…'));
-  c.appendChild(el('p','muted','Claude is carving '+CFG.n+' rooms about “'+topic+'”.'));
+  c.appendChild(el('p','muted','Claude is carving '+CFG.n+' rooms about “'+topic+'”. This can take 20 to 60 seconds.'));
   app.appendChild(c);
   var mat=sampleMat((SRC.file+'\n'+SRC.paste).trim()),wk=[];
   var fl=['Lighting torches…','Waking the monsters…','Hiding the treasure…','Sharpening the questions…'],fi=0,fv=setInterval(function(){if(!c.isConnected){clearInterval(fv);return}var p=c.querySelector('p');if(p&&!c.dataset.v)p.textContent=fl[fi++%4]},2500);
@@ -336,9 +364,14 @@ function build(topic,level,tr){
     d.rooms=(d.rooms||[]).filter(function(r){return r&&r.question&&((r.type==='blank'&&r.answer)||(r.type==='explain'&&r.rubric)||(r.type!=='blank'&&r.type!=='explain'&&r.options&&r.options.length>1&&r.answer>=0))});
     d.rooms.forEach(function(r){if(r.type!=='blank'&&r.type!=='explain')r.type='mc';r.tag=r.tag||'General'});
     if(d.rooms.length<3)throw 0;
-    return verify(d,c).then(function(d){if(CFG.rv)preview(topic,level,d);else begin(topic,level,d)});
-  }).catch(function(e){if(!tr&&!(e&&e.code==='not_granted'))return build(topic,level,1);
-    home(e&&e.code==='not_granted'?'Permission was declined, so no dungeon could be built.':'The dungeon collapsed while building. Try again.',topic);
+    return verify(d,c).then(function(d){clearInterval(fv);if(CFG.rv)preview(topic,level,d);else begin(topic,level,d)});
+  }).catch(function(e){
+    clearInterval(fv);
+    var code=e&&e.code;
+    if(!tr&&code!=='bad_key'&&code!=='no_key')return build(topic,level,1);
+    home(code==='bad_key'?'Your API key was rejected. Remove it above and paste a valid one.':
+      code==='no_key'?'Add your API key above first.':
+      'The dungeon collapsed while building'+(e&&e.message?' ('+e.message+')':'')+'. Try again.',topic);
   });
 }
 
@@ -585,33 +618,6 @@ function end(dead){
   c.appendChild(row);app.appendChild(c);
 }
 })();
-async function generateAIRoom(topic) {
-    try {
-        // Example structure for calling a backend AI service or API
-        const response = await fetch('https://api.yourbackend.com/generate-room', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ prompt: `Create a multiple-choice dungeon room question about ${topic}` })
-        });
-        
-        const data = await response.json();
-        
-        // Push the AI-generated room directly into your game's question array
-        Q.push({
-            q: data.question,
-            a: data.correctAnswer,
-            opts: data.options,
-            tag: topic,
-            explain: data.explanation
-        });
-        
-        console.log("New AI room generated and added!");
-    } catch (error) {
-        console.error("Failed to generate AI room:", error);
-    }
-}
 </script>
 </body>
 </html>
